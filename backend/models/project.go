@@ -2,8 +2,16 @@ package models
 
 import (
 	"encoding/json"
-	"gorm.io/gorm"
 	"log"
+
+	"gorm.io/gorm"
+)
+
+const (
+	VisibilityPublic  = "public"
+	VisibilityPrivate = "private"
+
+	ProjectStatusCompleted = "completed"
 )
 
 type Project struct {
@@ -19,13 +27,12 @@ type Project struct {
 
 // Convert RequiredSkills from JSON to []string when reading from DB
 func (p *Project) GetRequiredSkills() []string {
+	skills := []string{}
 	if p.RequiredSkills == "" {
-		return []string{}
+		return skills
 	}
-	var skills []string
 	if err := json.Unmarshal([]byte(p.RequiredSkills), &skills); err != nil {
 		log.Println("Error unmarshaling RequiredSkills:", err)
-		return []string{}
 	}
 	return skills
 }

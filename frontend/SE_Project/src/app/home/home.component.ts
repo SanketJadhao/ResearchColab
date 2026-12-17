@@ -1,32 +1,25 @@
-import { Component, OnInit, signal } from '@angular/core';
-import { Router } from '@angular/router';
-import { CommonModule } from '@angular/common';
-import { HeaderComponent } from '../header/header.component';
-import { pageAnimation } from '../animations';
+import { Component, inject } from '@angular/core';
+import { Router, RouterLink } from '@angular/router';
+
+import { AuthDialogService } from '../auth/auth-dialog.service';
+import { SessionService } from '../core/session.service';
 
 @Component({
   selector: 'app-home',
-  standalone: true,
+  imports: [RouterLink],
   templateUrl: './home.component.html',
-  styleUrls: ['./home.component.css'],
-  imports: [CommonModule, HeaderComponent],
-  animations: [pageAnimation],
+  styleUrl: './home.component.css',
 })
-export class HomeComponent implements OnInit {
-  isLoggedIn = signal(!!localStorage.getItem('token'));
-  cursorVisible = signal(true);
+export class HomeComponent {
+  private router = inject(Router);
+  private session = inject(SessionService);
+  private authDialog = inject(AuthDialogService);
 
-  constructor(private router: Router) {}
-
-  ngOnInit() {
-    setInterval(() => this.cursorVisible.set(!this.cursorVisible()), 530);
-  }
-
-  goToProjects() {
-    this.router.navigate(this.isLoggedIn() ? ['/projects'] : ['/registration']);
-  }
-
-  goToAbout() {
-    this.router.navigate(['/about']);
+  getStarted() {
+    if (this.session.isLoggedIn()) {
+      this.router.navigate(['/projects']);
+    } else {
+      this.authDialog.open('signup', { returnUrl: '/projects' });
+    }
   }
 }

@@ -1,115 +1,46 @@
-<div @pageAnimation>
-  <app-header></app-header>
-
-  <div class="projects-page">
-    <div class="container">
-      <!-- Page header -->
-      <div class="pg-header">
-        <div>
-          <h1 class="pg-title">YOUR PROJECTS</h1>
-          <p class="pg-sub">Manage and explore your research projects here.</p>
-        </div>
-        <button class="px-btn" (click)="onCreateProject()">+ NEW PROJECT</button>
+<section class="page">
+  <div class="page__inner">
+    <div class="projects__top">
+      <div>
+        <h1 class="page__title">Your projects</h1>
+        <p class="page__subtitle">Projects you own or collaborate on.</p>
       </div>
+      <button type="button" class="btn" (click)="create()">New project</button>
+    </div>
 
-      <!-- Loading -->
-      <div *ngIf="loading()" class="state-msg">
-        <span class="blink">▋</span> LOADING PROJECTS...
-      </div>
-
-      <!-- Empty -->
-      <div *ngIf="!loading() && projects().length === 0" class="state-msg state-msg--empty">
-        <p>NO PROJECTS FOUND.</p>
-        <button class="px-btn" (click)="onCreateProject()" style="margin-top:20px">
-          + CREATE FIRST PROJECT
+    @if (loading()) {
+      <p class="notice" role="status">Loading your projects…</p>
+    } @else if (error()) {
+      <div class="notice card" role="alert">
+        <p>{{ error() }}</p>
+        <button type="button" class="btn btn--secondary" (click)="load()">
+          Try again
         </button>
       </div>
-
-      <!-- Grid -->
-      <div class="projects-grid" *ngIf="!loading() && projects().length > 0">
-        <div class="proj-card px-card" *ngFor="let project of projects()" (click)="openProject(project.id)">
-          <div class="proj-card__header">
-            <h3 class="proj-card__title">{{ project.title }}</h3>
-            <div class="proj-card__badges">
-              <span class="px-badge" [ngClass]="'px-badge--' + project.status">{{ project.status }}</span>
-              <span class="px-badge px-badge--dim">{{ project.visibility }}</span>
-            </div>
-          </div>
-          <div class="proj-card__body">
-            <p class="proj-card__desc">{{ project.description || 'No description provided.' }}</p>
-            <div class="proj-card__skills" *ngIf="project.required_skills?.length">
-              <span class="skill-chip" *ngFor="let s of project.required_skills.slice(0, 3)">{{ s }}</span>
-              <span class="skill-chip skill-chip--more" *ngIf="project.required_skills.length > 3">
-                +{{ project.required_skills.length - 3 }}
-              </span>
-            </div>
-          </div>
-          <div class="proj-card__footer">
-            <span class="proj-card__cta">▶ OPEN PROJECT</span>
-          </div>
+    } @else if (projects().length) {
+      <ul class="card-grid">
+        @for (project of projects(); track project.id) {
+          <li>
+            <app-project-card
+              [project]="project"
+              [owner]="project.owner_id === userId() ? 'Owner' : 'Collaborator'"
+              [note]="project.visibility === 'public' ? 'Public' : 'Private'"
+            />
+          </li>
+        }
+      </ul>
+    } @else {
+      <div class="notice card">
+        <img src="assets/icons/The Grid Icon Outlined.svg" alt="" />
+        <h2>No projects yet</h2>
+        <p>Start one and invite collaborators, or find one to join.</p>
+        <div class="notice__actions">
+          <button type="button" class="btn" (click)="create()">
+            Create your first project
+          </button>
+          <a routerLink="/explore" class="btn btn--secondary">Explore projects</a>
         </div>
       </div>
-    </div>
+    }
   </div>
-</div>
-
-<!-- ── Create Project Modal ── -->
-<div class="px-modal-backdrop" *ngIf="showCreateModal()">
-  <div class="px-modal px-card">
-    <div class="px-modal__header">
-      <span class="px-modal__title">// NEW PROJECT</span>
-      <button class="px-modal__close" (click)="closeModal()">✕</button>
-    </div>
-    <form [formGroup]="createForm" (ngSubmit)="submitCreateForm()" class="px-modal__body">
-      <mat-form-field appearance="outline">
-        <mat-label>Title *</mat-label>
-        <input matInput formControlName="title" />
-        <mat-error *ngIf="createForm.get('title')?.hasError('required')">Title is required.</mat-error>
-      </mat-form-field>
-
-      <mat-form-field appearance="outline">
-        <mat-label>Description</mat-label>
-        <textarea matInput formControlName="description" rows="3"></textarea>
-      </mat-form-field>
-
-      <mat-form-field appearance="outline">
-        <mat-label>Status</mat-label>
-        <mat-select formControlName="status">
-          <mat-option *ngFor="let o of statusOptions" [value]="o">{{ o | titlecase }}</mat-option>
-        </mat-select>
-      </mat-form-field>
-
-      <mat-form-field appearance="outline">
-        <mat-label>Visibility</mat-label>
-        <mat-select formControlName="visibility">
-          <mat-option *ngFor="let o of visibilityOptions" [value]="o">{{ o | titlecase }}</mat-option>
-        </mat-select>
-      </mat-form-field>
-
-      <mat-form-field appearance="outline">
-        <mat-label>Required Skills</mat-label>
-        <mat-chip-grid #chipGrid>
-          @for (skill of skills(); track skill) {
-            <mat-chip-row (removed)="handleDeleteSkill(skill)">
-              {{ skill }}<button matChipRemove><mat-icon>cancel</mat-icon></button>
-            </mat-chip-row>
-          }
-          <input
-            [placeholder]="skills().length === 0 ? 'Add skill…' : ''"
-            [matChipInputFor]="chipGrid"
-            [matChipInputSeparatorKeyCodes]="separatorKeysCodes"
-            [matChipInputAddOnBlur]="addOnBlur"
-            (matChipInputTokenEnd)="handleAddSkill($event)"
-          />
-        </mat-chip-grid>
-      </mat-form-field>
-
-      <div class="px-modal__actions">
-        <button type="button" class="px-btn px-btn--ghost" (click)="closeModal()">CANCEL</button>
-        <button type="submit" class="px-btn" [disabled]="submitting()">
-          {{ submitting() ? 'CREATING…' : '▶ CREATE' }}
-        </button>
-      </div>
-    </form>
-  </div>
-</div>
+</section>

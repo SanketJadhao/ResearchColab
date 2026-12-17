@@ -1,81 +1,63 @@
-import { Component, inject, input, output, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import {
-  AbstractControl,
-  FormControl,
-  FormGroup,
-  ReactiveFormsModule,
-  ValidationErrors,
-  ValidatorFn,
-  Validators,
-} from '@angular/forms';
-import { Router } from '@angular/router';
-import { AccountService } from '../account.service';
-import { pageAnimation } from '../animations';
+import { Component, inject, signal } from '@angular/core';
+import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { MatIconModule } from '@angular/material/icon';
+import { MatSnackBar } from '@angular/material/snack-bar';
 
-const passwordsMatchValidator: ValidatorFn = (group: AbstractControl): ValidationErrors | null => {
-  const pw      = group.get('password')?.value;
-  const confirm = group.get('confirmPwd')?.value;
-  return pw && confirm && pw !== confirm ? { passwordsMismatch: true } : null;
-};
+import { AuthDialogService } from '../auth/auth-dialog.service';
+import { apiErrorMessage } from '../core/api-error';
+import { AuthService } from '../services/auth.service';
 
 @Component({
   selector: 'app-registration',
-  standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
+  imports: [ReactiveFormsModule, MatIconModule],
   templateUrl: './registration.component.html',
-  styleUrls: ['./registration.component.css'],
-  animations: [pageAnimation],
 })
 export class RegistrationComponent {
-  isModal       = input(false);
-  close         = output<void>();
-  switchToLogin = output<void>();
+  private snackBar = inject(MatSnackBar);
+  private authService = inject(AuthService);
+  private authDialog = inject(AuthDialogService);
 
-  hide    = signal(true);
+  hidePassword = signal(true);
   loading = signal(false);
-  toast   = signal<{ msg: string; type: 'ok' | 'err' } | null>(null);
+  // errors wait for the first submit, so leaving a field or closing the pop-up shows none
+  submitted = signal(false);
+  errorMessage = signal<string | null>(null);
 
-  constructor(private router: Router, private accountService: AccountService) {}
-
-  form = new FormGroup(
-    {
-      email:      new FormControl('', [Validators.required, Validators.email]),
-      password:   new FormControl('', [Validators.required, Validators.minLength(8)]),
-      confirmPwd: new FormControl('', [Validators.required]),
-    },
-    { validators: passwordsMatchValidator }
-  );
+  form = inject(NonNullableFormBuilder).group({
+    email: ['', [Validators.required, Validators.email]],
+    // the same limits as the backend
+    password: ['', [Validators.required, Validators.minLength(8), Validators.maxLength(72)]],
+    confirmPassword: ['', Validators.required],
+  });
 
   submit() {
-    if (this.form.invalid) {
-      this.form.markAllAsTouched();
+    this.errorMessage.set(null);
+    this.submitted.set(true);
+    if (this.form.invalid) return;
+
+    const { email, password, confirmPassword } = this.form.getRawValue();
+    if (password !== confirmPassword) {
+      this.errorMessage.set('Passwords do not match');
       return;
     }
+
     this.loading.set(true);
-    this.toast.set(null);
-    const { email, password } = this.form.value;
-    this.accountService.register({ email: email!, password: password! }).subscribe({
+    this.authService.register(email, password).subscribe({
       next: () => {
-        this.loading.set(false);
-        this.toast.set({ msg: '✔ ACCOUNT CREATED! REDIRECTING TO LOGIN…', type: 'ok' });
-        setTimeout(() => {
-          if (this.isModal()) { this.switchToLogin.emit(); } else { this.router.navigate(['/login']); }
-        }, 1500);
+        this.snackBar.open('Account created. You can log in now.', 'Close');
+        this.authDialog.email.set(email);
+        this.authDialog.switchTo('login');
       },
-      error: (err) => {
+      error: (error) => {
         this.loading.set(false);
-        const msg = err?.error?.error ?? err?.error?.message ?? 'REGISTRATION FAILED. PLEASE TRY AGAIN.';
-        this.toast.set({ msg: `✕ ${msg.toUpperCase()}`, type: 'err' });
+        this.errorMessage.set(
+          apiErrorMessage(error, "Couldn't create your account.")
+        );
       },
     });
   }
 
-  onLogin() {
-    if (this.isModal()) { this.switchToLogin.emit(); } else { this.router.navigate(['/login']); }
-  }
-
-  onBack() {
-    if (this.isModal()) { this.close.emit(); } else { this.router.navigate(['/']); }
+  goToLogin() {
+    this.authDialog.switchTo('login');
   }
 }

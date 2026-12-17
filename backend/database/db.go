@@ -10,32 +10,40 @@ import (
 	"gorm.io/gorm"
 )
 
+// global database instance
 var DB *gorm.DB
 
+// initialize database connection
 func InitDatabase() {
 	var err error
-
-	if dsn := os.Getenv("DATABASE_URL"); dsn != "" {
-		DB, err = gorm.Open(postgres.Open(dsn), &gorm.Config{})
-		if err != nil {
-			log.Fatal("Failed to connect to Postgres: ", err)
-		}
-		log.Println("Connected to Postgres")
-	} else {
-		DB, err = gorm.Open(sqlite.Open("users.db"), &gorm.Config{})
-		if err != nil {
-			log.Fatal("Failed to connect to SQLite: ", err)
-		}
-		log.Println("Connected to SQLite (local dev)")
+	// TranslateError turns driver errors into gorm errors such as gorm.ErrDuplicatedKey
+	DB, err = gorm.Open(dialector(), &gorm.Config{TranslateError: true})
+	if err != nil {
+		log.Fatal("Failed to connect to the database: ", err)
 	}
 
-	if err := DB.AutoMigrate(
+	err = DB.AutoMigrate(
 		&models.User{},
 		&models.UserProfile{},
 		&models.Project{},
 		&models.Collaborator{},
 		&models.Invitation{},
-	); err != nil {
-		log.Fatal("AutoMigrate failed: ", err)
+		&models.JoinRequest{},
+	)
+	if err != nil {
+		log.Fatal("Failed to set up database tables: ", err)
 	}
+}
+
+// dialector picks Postgres when DATABASE_URL is set, which hosts without permanent disks need.
+// Otherwise the data goes to a local SQLite file.
+func dialector() gorm.Dialector {
+	if url := os.Getenv("DATABASE_URL"); url != "" {
+		return postgres.Open(url)
+	}
+	path := os.Getenv("DB_PATH")
+	if path == "" {
+		path = "users.db"
+	}
+	return sqlite.Open(path)
 }

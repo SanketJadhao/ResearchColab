@@ -1,4 +1,5 @@
+// used by `ng serve` and the tests; environment.production.ts is for the deployed site
 export const environment = {
-  production: false,
-  apiUrl: 'https://researchcolab-backend.onrender.com',
+  // address of the backend
+  apiUrl: 'http://localhost:8080',
 };

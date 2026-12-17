@@ -4,7 +4,8 @@ import (
 	"backend/database"
 	_ "backend/docs"
 	"backend/routes"
-	"mime"
+	"log"
+	"net/http"
 	"os"
 	"strings"
 	"time"
@@ -17,63 +18,55 @@ import (
 
 // @title    The Grid Backend API
 // @version  0.0
-// @host     inferred at runtime
+// @host     localhost:8080
 // @BasePath /
+// @securityDefinitions.apikey BearerAuth
+// @in       header
+// @name     Authorization
 func main() {
-	mime.AddExtensionType(".js", "application/javascript")
-	mime.AddExtensionType(".css", "text/css")
-
-	// initialize DB
+	// initialize database
 	database.InitDatabase()
-
-	// create router
+	// initialize router
 	router := gin.Default()
-
-	// build allowed-origins list
-	raw := os.Getenv("ALLOWED_ORIGINS")
-	var origins []string
-	if raw != "" {
-		origins = strings.Split(raw, ",")
-	} else {
-		origins = []string{
-			"http://localhost:4200",
-			"https://researchcolab.netlify.app",
-			"https://ghost-13302.github.io",
-			"https://swecrocs.github.io",
-		}
+	// use the connection's own address, not headers a client can fake
+	if err := router.SetTrustedProxies(nil); err != nil {
+		log.Fatal(err)
 	}
-
-	// apply CORS middleware
+	// enable CORS
 	router.Use(cors.New(cors.Config{
-		AllowOrigins:     origins,
+		AllowOrigins:     strings.Split(envOr("ALLOWED_ORIGINS", "http://localhost:4200"), ","), // where the frontend is hosted
 		AllowMethods:     []string{"GET", "POST", "PUT", "DELETE", "OPTIONS"},
 		AllowHeaders:     []string{"Origin", "Content-Type", "Authorization"},
 		ExposeHeaders:    []string{"Content-Length"},
 		AllowCredentials: true,
 		MaxAge:           12 * time.Hour,
 	}))
-
 	// register routes
 	routes.AuthRoutes(router)
 	routes.UsersRoutes(router)
 	routes.ProjectsRoutes(router)
-
-	// health check
+	// lets the host check that the server is up
 	router.GET("/health", func(c *gin.Context) {
-		c.JSON(200, gin.H{"status": "ok"})
+		c.JSON(http.StatusOK, gin.H{"status": "ok"})
 	})
-
-	// swagger (if you need it)
+	// swagger endpoint
 	router.GET("/swagger/*any", ginSwagger.WrapHandler(swaggerFiles.Handler))
-
-	// pick up port for Render or default to 8080
-	port := os.Getenv("PORT")
-	if port == "" {
-		port = "8080"
-	}
-
 	// start server
-	if err := router.Run(":" + port); err != nil {
-		panic(err)
+	server := &http.Server{
+		Addr:              ":" + envOr("PORT", "8080"),
+		Handler:           router,
+		ReadHeaderTimeout: 5 * time.Second,
+		ReadTimeout:       15 * time.Second,
+		WriteTimeout:      30 * time.Second,
+		IdleTimeout:       60 * time.Second,
 	}
+	log.Println("Listening on", server.Addr)
+	log.Fatal(server.ListenAndServe())
+}
+
+func envOr(name, fallback string) string {
+	if value := os.Getenv(name); value != "" {
+		return value
+	}
+	return fallback
 }

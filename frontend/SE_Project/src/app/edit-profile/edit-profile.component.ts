@@ -1,53 +1,83 @@
-import { Component, OnInit, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Component, inject, signal } from '@angular/core';
+import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatSnackBar } from '@angular/material/snack-bar';
-import { HeaderComponent } from '../header/header.component';
-import { UserService } from '../services/user.service';
-import { pageAnimation } from '../animations';
+
+import { apiErrorMessage } from '../core/api-error';
+import { reloadAfterLogin } from '../core/reload-after-login';
+import { SessionService } from '../core/session.service';
+import { ProfileService } from '../services/profile.service';
 
 @Component({
   selector: 'app-profile',
-  standalone: true,
-  imports: [CommonModule, HeaderComponent, ReactiveFormsModule],
+  imports: [ReactiveFormsModule],
   templateUrl: './edit-profile.component.html',
-  styleUrls: ['./edit-profile.component.css'],
-  animations: [pageAnimation],
+  styleUrl: './edit-profile.component.css',
 })
-export class ProfileComponent implements OnInit {
-  profileForm!: FormGroup;
+export class ProfileComponent {
+  private profileService = inject(ProfileService);
   private snackBar = inject(MatSnackBar);
-  private userId = localStorage.getItem('userId') ?? '';
+  private userId = inject(SessionService).userId;
 
-  constructor(
-    private fb: FormBuilder,
-    private userService: UserService,
-    private router: Router
-  ) {}
+  email = signal('');
+  loading = signal(true);
+  saving = signal(false);
+  submitted = signal(false);
+  error = signal<string | null>(null);
 
-  ngOnInit() {
-    if (!this.userId) { this.router.navigate(['/']); return; }
+  // Holds every field, since saving a profile replaces all of it
+  form = inject(NonNullableFormBuilder).group({
+    full_name: ['', [Validators.required, Validators.pattern(/\S/)]],
+    affiliation: [''],
+    role: [''],
+    location: [''],
+    skills: [''],
+    github: [''],
+    bio: [''],
+    projects: [''],
+  });
 
-    this.profileForm = this.fb.group({
-      full_name:   ['', Validators.required],
-      affiliation: [''],
-      bio:         [''],
-      email:       [{ value: '', disabled: true }],
-    });
+  constructor() {
+    this.load();
+    reloadAfterLogin(() => !!this.error(), () => this.load());
+  }
 
-    this.userService.getProfile(this.userId).subscribe({
-      next: (data) => this.profileForm.patchValue(data),
-      error: () => this.snackBar.open('Failed to load profile.', 'Close', { duration: 4000, verticalPosition: 'top' }),
+  load() {
+    const userId = this.userId();
+    if (userId === null) return;
+
+    this.loading.set(true);
+    this.error.set(null);
+    this.profileService.get(userId).subscribe({
+      next: (profile) => {
+        this.form.patchValue(profile);
+        this.email.set(profile.email ?? '');
+        this.loading.set(false);
+      },
+      error: (error) => {
+        this.error.set(apiErrorMessage(error, "Couldn't load your profile."));
+        this.loading.set(false);
+      },
     });
   }
 
-  onSubmit() {
-    if (this.profileForm.invalid) { this.profileForm.markAllAsTouched(); return; }
-    const { full_name, affiliation, bio } = this.profileForm.value;
-    this.userService.updateProfile(this.userId, { full_name, affiliation, bio }).subscribe({
-      next: (res) => this.snackBar.open(res.message || 'Profile updated!', 'Close', { duration: 3000, verticalPosition: 'top' }),
-      error: () => this.snackBar.open('Failed to update profile.', 'Close', { duration: 4000, verticalPosition: 'top' }),
+  save() {
+    const userId = this.userId();
+    this.submitted.set(true);
+    if (this.form.invalid || userId === null) return;
+
+    this.saving.set(true);
+    this.profileService.update(userId, this.form.getRawValue()).subscribe({
+      next: () => {
+        this.saving.set(false);
+        this.snackBar.open('Profile saved.', 'Close');
+      },
+      error: (error) => {
+        this.saving.set(false);
+        this.snackBar.open(
+          apiErrorMessage(error, "Couldn't save your profile."),
+          'Close'
+        );
+      },
     });
   }
 }

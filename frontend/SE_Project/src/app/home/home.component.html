@@ -1,174 +1,164 @@
-<div @pageAnimation>
-  <app-header></app-header>
-
-  <!-- ── HERO ──────────────────────────────────── -->
-  <section class="hero">
-    <div class="hero__bg-grid"></div>
-    <div class="hero__content container">
-      <div class="hero__terminal">
-        <div class="terminal__bar">
-          <span class="terminal__dot terminal__dot--red"></span>
-          <span class="terminal__dot terminal__dot--yellow"></span>
-          <span class="terminal__dot terminal__dot--green"></span>
-          <span class="terminal__bar-title">the-grid.sh</span>
-        </div>
-        <div class="terminal__body">
-          <p class="terminal__line"><span class="terminal__prompt">$</span> whoami</p>
-          <p class="terminal__output">RESEARCHER_NODE_7829</p>
-          <p class="terminal__line"><span class="terminal__prompt">$</span> connect --network THE_GRID</p>
-          <p class="terminal__output">Connecting to 1,200+ researchers...</p>
-          <p class="terminal__output terminal__output--success">✔ CONNECTION ESTABLISHED</p>
-          <p class="terminal__line">
-            <span class="terminal__prompt">$</span>
-            <span [class.hidden]="!cursorVisible()">█</span>
-          </p>
-        </div>
-      </div>
-
-      <div class="hero__text">
-        <h1 class="hero__title">WHERE<br />BRILLIANT<br /><span class="hero__title--accent">MINDS</span><br />CONNECT.</h1>
-        <p class="hero__desc">
-          A research collaboration network for graduate students, postdocs, and faculty
-          across institutions worldwide.
-        </p>
-        <div class="hero__ctas">
-          <button class="px-btn" (click)="goToProjects()">▶ GET STARTED</button>
-          <button class="px-btn px-btn--outline" (click)="goToAbout()">LEARN MORE</button>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ── STATS ─────────────────────────────────── -->
-  <section class="stats">
-    <div class="container stats__grid">
-      <div class="stats__item px-card">
-        <span class="stats__number">1,200<span class="stats__plus">+</span></span>
-        <span class="stats__label">RESEARCHERS</span>
-      </div>
-      <div class="stats__item px-card">
-        <span class="stats__number">340<span class="stats__plus">+</span></span>
-        <span class="stats__label">PROJECTS</span>
-      </div>
-      <div class="stats__item px-card">
-        <span class="stats__number">85<span class="stats__plus">+</span></span>
-        <span class="stats__label">INSTITUTIONS</span>
-      </div>
-    </div>
-  </section>
-
-  <!-- ── HOW IT WORKS ──────────────────────────── -->
-  <section class="how container">
-    <h2 class="section-title">// HOW IT WORKS</h2>
-    <div class="how__grid">
-      <div class="how__card px-card">
-        <span class="how__step">01</span>
-        <div class="how__icon-px how__icon-px--yellow">&#x25A3;</div>
-        <h3 class="how__title">CREATE YOUR PROFILE</h3>
-        <p class="how__desc">Set up a profile highlighting your research interests and expertise. Let the right collaborators find you.</p>
-      </div>
-      <div class="how__card px-card">
-        <span class="how__step">02</span>
-        <div class="how__icon-px how__icon-px--cyan">&#x25CE;</div>
-        <h3 class="how__title">DISCOVER PROJECTS</h3>
-        <p class="how__desc">Browse ongoing projects and specialized communities. Find your niche or explore new avenues of research.</p>
-      </div>
-      <div class="how__card px-card">
-        <span class="how__step">03</span>
-        <div class="how__icon-px how__icon-px--green">&#x2B21;</div>
-        <h3 class="how__title">COLLABORATE &amp; GROW</h3>
-        <p class="how__desc">Connect with fellow researchers, exchange ideas, and work collectively to publish groundbreaking findings.</p>
-      </div>
-    </div>
-  </section>
-
-  <!-- ── FEATURES ─────────────────────────────── -->
-  <section class="features">
+<section class="intro-how-wrapper">
+  <!-- INTRO SECTION -->
+  <section class="intro">
     <div class="container">
-      <h2 class="section-title section-title--green">// FEATURES</h2>
-      <div class="features__grid">
-        <div class="feature__item">
-          <span class="feature__icon">◆</span>
-          <div>
-            <h4 class="feature__title">SKILL MATCHING</h4>
-            <p class="feature__desc">Find projects that need your exact skill set.</p>
-          </div>
-        </div>
-        <div class="feature__item">
-          <span class="feature__icon">◆</span>
-          <div>
-            <h4 class="feature__title">INVITE SYSTEM</h4>
-            <p class="feature__desc">Send and receive collaboration invitations with role control.</p>
-          </div>
-        </div>
-        <div class="feature__item">
-          <span class="feature__icon">◆</span>
-          <div>
-            <h4 class="feature__title">VISIBILITY CONTROL</h4>
-            <p class="feature__desc">Keep projects private or share them with the network.</p>
-          </div>
-        </div>
-        <div class="feature__item">
-          <span class="feature__icon">◆</span>
-          <div>
-            <h4 class="feature__title">CROSS-INSTITUTION</h4>
-            <p class="feature__desc">Collaborate beyond your university or discipline.</p>
-          </div>
-        </div>
+      <div class="intro__content">
+        <h1 class="intro__title">
+          Where Brilliant
+          <span class="intro__title-break">Minds Connect.</span>
+        </h1>
+        <p class="intro__description">
+          Join a global network of top researchers, collaborate on projects,
+          and fast-track discoveries— <em>together.</em>
+        </p>
+        <button type="button" class="btn" (click)="getStarted()">Get Started</button>
       </div>
+    </div>
+    <div class="intro__background">
+      <img
+        src="assets/icons/The Grid Icon Outlined.svg"
+        alt=""
+        class="intro__icon intro__icon--small"
+      />
+      <img
+        src="assets/icons/The Grid Icon Outlined.svg"
+        alt=""
+        class="intro__icon intro__icon--medium"
+      />
     </div>
   </section>
 
-  <!-- ── CTA ───────────────────────────────────── -->
-  <section class="cta-banner">
-    <div class="container cta-banner__inner">
-      <div class="cta-banner__rocket" aria-hidden="true">
-        <svg class="pixel-rocket" viewBox="0 0 9 14" shape-rendering="crispEdges" xmlns="http://www.w3.org/2000/svg">
-          <rect x="4" y="0" width="1" height="1" fill="#ffe81a"/>
-          <rect x="3" y="1" width="3" height="1" fill="#ffe81a"/>
-          <rect x="2" y="2" width="5" height="1" fill="#ffe81a"/>
-          <rect x="2" y="3" width="1" height="1" fill="#ffe81a"/>
-          <rect x="3" y="3" width="3" height="1" fill="#00e5ff"/>
-          <rect x="6" y="3" width="1" height="1" fill="#ffe81a"/>
-          <rect x="2" y="4" width="1" height="1" fill="#ffe81a"/>
-          <rect x="3" y="4" width="1" height="1" fill="#00e5ff"/>
-          <rect x="4" y="4" width="1" height="1" fill="#0d0d1a"/>
-          <rect x="5" y="4" width="1" height="1" fill="#00e5ff"/>
-          <rect x="6" y="4" width="1" height="1" fill="#ffe81a"/>
-          <rect x="2" y="5" width="1" height="1" fill="#ffe81a"/>
-          <rect x="3" y="5" width="3" height="1" fill="#00e5ff"/>
-          <rect x="6" y="5" width="1" height="1" fill="#ffe81a"/>
-          <rect x="2" y="6" width="5" height="1" fill="#ffe81a"/>
-          <rect x="0" y="7" width="1" height="1" fill="#ff003c"/>
-          <rect x="2" y="7" width="5" height="1" fill="#ffe81a"/>
-          <rect x="8" y="7" width="1" height="1" fill="#ff003c"/>
-          <rect x="0" y="8" width="2" height="1" fill="#ff003c"/>
-          <rect x="2" y="8" width="5" height="1" fill="#ffe81a"/>
-          <rect x="7" y="8" width="2" height="1" fill="#ff003c"/>
-          <rect x="0" y="9" width="2" height="1" fill="#ff003c"/>
-          <rect x="3" y="9" width="3" height="1" fill="#888888"/>
-          <rect x="7" y="9" width="2" height="1" fill="#ff003c"/>
-          <rect x="3" y="10" width="3" height="1" fill="#888888"/>
-          <rect x="3" y="11" width="3" height="1" fill="#00ff41"/>
-          <rect x="3" y="12" width="1" height="1" fill="#ff003c"/>
-          <rect x="4" y="12" width="1" height="1" fill="#ffe81a"/>
-          <rect x="5" y="12" width="1" height="1" fill="#ff003c"/>
-          <rect x="4" y="13" width="1" height="1" fill="#ff003c"/>
-        </svg>
-      </div>
-      <div class="cta-banner__text">
-        <h2 class="cta-banner__title">READY TO JOIN<br />THE GRID?</h2>
-        <p class="cta-banner__sub">Start collaborating with researchers worldwide today.</p>
-        <button class="px-btn" (click)="goToProjects()">▶ ENTER THE GRID</button>
+  <!-- HOW IT WORKS SECTION -->
+  <section class="how-it-works">
+    <!-- Sits across the intro and this section, behind the text and cards -->
+    <img
+      src="assets/icons/The Grid Icon Outlined.svg"
+      alt=""
+      class="intro__icon intro__icon--large"
+    />
+    <div class="container">
+      <h2 class="how-it-works__title">How It Works</h2>
+      <div class="how-it-works__cards">
+        <article class="how-it-works__card">
+          <img
+            src="assets/icons/Abstract Icon 1.svg"
+            alt=""
+            class="how-it-works__icon"
+          />
+          <h3 class="how-it-works__card-title">Create Your Profile</h3>
+          <p class="how-it-works__card-description">
+            Set up a detailed profile highlighting your research interests and
+            expertise. This helps like-minded researchers find and connect
+            with you.
+          </p>
+        </article>
+        <article class="how-it-works__card">
+          <img
+            src="assets/icons/Abstract Icon 2.svg"
+            alt=""
+            class="how-it-works__icon"
+          />
+          <h3 class="how-it-works__card-title">Discover Opportunities</h3>
+          <p class="how-it-works__card-description">
+            Browse ongoing projects, discussion boards, and specialized
+            communities. Find your niche or explore new avenues of research.
+          </p>
+        </article>
+        <article class="how-it-works__card">
+          <img
+            src="assets/icons/Abstract Icon 3.svg"
+            alt=""
+            class="how-it-works__icon"
+          />
+          <h3 class="how-it-works__card-title">Collaborate & Grow</h3>
+          <p class="how-it-works__card-description">
+            Connect with fellow researchers, exchange ideas, and work
+            collectively to publish groundbreaking findings.
+          </p>
+        </article>
       </div>
     </div>
   </section>
-
-  <!-- ── FOOTER ────────────────────────────────── -->
-  <footer class="px-footer">
-    <div class="container px-footer__inner">
-      <span class="px-footer__brand">THE GRID &copy; 2025</span>
-      <span class="px-footer__made">MADE WITH ♥ BY UF RESEARCHERS</span>
+</section>
+<!-- FIND PROJECTS SECTION -->
+<section class="projects">
+  <div class="container projects__container">
+    <div class="projects__intro">
+      <h2 class="projects__title">Find Projects <br />by Subfield</h2>
+      <p class="projects__subheading">
+        <strong>Explore the Research Frontier</strong>
+      </p>
+      <p class="projects__description">
+        Delve into a variety of specialized fields—from quantum computing to
+        medical engineering—and discover projects that match your passion and
+        expertise.
+      </p>
+      <a routerLink="/explore" class="btn projects__cta">Explore projects</a>
     </div>
-  </footer>
-</div>
+    <div class="projects__symbols" aria-hidden="true">
+      <span class="projects__symbol">
+        <img src="assets/icons/Abstract Icon 1.svg" alt="" />
+      </span>
+      <span class="projects__symbol">
+        <img src="assets/icons/Abstract Icon 2.svg" alt="" />
+      </span>
+      <span class="projects__symbol">
+        <img src="assets/icons/Abstract Icon 3.svg" alt="" />
+      </span>
+      <span class="projects__symbol">
+        <img src="assets/icons/Abstract Icon 4.svg" alt="" />
+      </span>
+    </div>
+  </div>
+</section>
+
+<!-- COLLABORATE WITH EXPERTS SECTION -->
+<section class="collaboration">
+  <div class="container collaboration__container">
+    <!-- Intro Content -->
+    <div class="collaboration__intro">
+      <h2 class="collaboration__title">Collaborate</h2>
+      <p class="collaboration__subheading">
+        <strong>Network with Leading Scholars</strong>
+      </p>
+      <p class="collaboration__description">
+        Expand your professional circle and learn from the best. Join forces
+        with renowned researchers, share insights, and push the boundaries of
+        discovery.
+      </p>
+    </div>
+
+    <!-- Expert Cards -->
+    <div class="collaboration__experts">
+      <article class="expert-card">
+        <img
+          src="assets/images/expert1.jpg"
+          alt="Alin Dobra"
+          class="expert-card__img"
+        />
+        <div class="expert-card__info">
+          <strong class="expert-card__name">Alin Dobra</strong>
+          <p class="expert-card__details">
+            Databases & Cybersecurity | 75+ Publications
+          </p>
+          <p class="expert-card__institution">University of Florida</p>
+        </div>
+      </article>
+
+      <article class="expert-card">
+        <img
+          src="assets/images/expert2.jpg"
+          alt="Petar Veličković"
+          class="expert-card__img"
+        />
+        <div class="expert-card__info">
+          <strong class="expert-card__name">Petar Veličković</strong>
+          <p class="expert-card__details">
+            Deep Learning | 100+ Publications
+          </p>
+          <p class="expert-card__institution">University of Cambridge</p>
+        </div>
+      </article>
+    </div>
+  </div>
+</section>

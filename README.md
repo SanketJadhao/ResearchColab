@@ -1,91 +1,92 @@
-# The Grid: Research Collaboration Platform
+# 🎓 The Grid: A Research Collaboration Platform
 
-A platform for graduate students, postdocs, and faculty to discover collaborators and manage research projects.
+## 🚀 Project Overview
 
-## Live
+This project is a research collaboration platform designed to help **graduate students, postdocs, and faculty** connect across universities.
 
-| Service  | URL |
-|----------|-----|
-| Frontend | https://researchcolab.netlify.app |
-| API Docs (Swagger) | https://researchcolab-backend.onrender.com/swagger/index.html |
+## 📌 Key Features
 
-> The backend runs on Render's free tier and sleeps after 15 minutes of inactivity. The first request after a sleep period may take 30-60 seconds to respond.
+- **Project Collaboration**: Users can create, join, and manage collaborative research projects.
+- **Search & Discovery**: Find collaborators and projects based on expertise and research interests.
+- and more...
 
-## Tech Stack
+## Development Setup
 
-| Layer    | Technology |
-|----------|------------|
-| Frontend | Angular 19, Angular Material 3, TypeScript |
-| Backend  | Go, Gin, GORM |
-| Database | PostgreSQL (Render free tier) |
-| Hosting  | Netlify (frontend), Render (backend) |
+#### 1. Prerequisites
 
-## Features
+Ensure you have the following installed:
 
-- Register and log in with JWT-based authentication
-- Create and manage research projects
-- Invite collaborators by email
-- Accept or reject collaboration invitations
-- Edit your researcher profile (bio, skills, affiliation, GitHub)
-- Browse all public projects
+- **Git**
+- **Node.js 22.22.3+ or 24.15+ & npm** (for frontend)
+- **Go 1.26+** (for backend)
 
-## Local Development
-
-### Prerequisites
-
-- Node.js 18+ and npm
-- Go 1.21+
-- Git
-
-### Clone
+#### 2. Clone the repository
 
 ```bash
-git clone https://github.com/Ghost-13302/ResearchColab.git
-cd ResearchColab
+git clone https://github.com/swecrocs/Crocs_SE_Project.git
+cd Crocs_SE_Project
 ```
 
-### Frontend
+#### 3. Frontend Setup
 
-```bash
-cd frontend/SE_Project
-npm install
-npm start
-```
+- Navigate to the frontend folder
+  ```bash
+  cd frontend/SE_Project
+  ```
+- Install dependencies
+  ```bash
+  npm install   # or `npm ci` if you want a clean, lockfile‑exact install
+  ```
+- Run the dev server
+  ```bash
+  npm start     # should invoke `ng serve --open` and open http://localhost:4200
+  ```
+- After that you should see your app live at http://localhost:4200.
 
-App runs at http://localhost:4200. By default it points to the deployed backend at `https://researchcolab-backend.onrender.com`. To use a local backend instead, edit `src/environments/environment.ts` and set `apiUrl` to `http://localhost:8080`.
+#### 4. Backend Setup
 
-### Backend
+- Navigate to the `backend` directory
+  ```bash
+  cd backend
+  ```
+- Install dependencies
+  ```bash
+  go mod tidy
+  ```
+- Run the backend server
+  ```bash
+  go run main.go
+  ```
+- Set a `JWT_SECRET` environment variable to a long random string wherever the backend is deployed. Without it, the server
+  generates a random key on each start and everyone has to log in again after a restart.
+- These environment variables are optional:
 
-```bash
-cd backend
-go mod tidy
-go run main.go
-```
+  | Variable          | Default                 | What it sets                                           |
+  | ----------------- | ----------------------- | ------------------------------------------------------ |
+  | `ALLOWED_ORIGINS` | `http://localhost:4200` | Sites that may call the API, separated by commas       |
+  | `PORT`            | `8080`                  | The port the server listens on                         |
+  | `DB_PATH`         | `users.db`              | The SQLite database file                               |
+  | `DATABASE_URL`    | not set                 | A Postgres database to use instead of SQLite           |
 
-Without a `DATABASE_URL` environment variable the backend falls back to a local SQLite file (`backend/users.db`). To use PostgreSQL locally, set `DATABASE_URL` to a valid Postgres connection string before running.
+- Need access to the backend API docs? Visit
+  ```
+  http://localhost:8080/swagger/index.html#/
+  ```
 
-Swagger UI is available at http://localhost:8080/swagger/index.html.
+#### 5. Deployment
 
-## Project Structure
+The frontend runs on [Netlify](https://netlify.com), which reads its settings from `netlify.toml`. The backend runs on
+[Vercel](https://vercel.com), with a Postgres database on [Neon](https://neon.com).
 
-```
-ResearchColab/
-├── frontend/SE_Project/   Angular 19 app
-│   └── src/app/           Components, services, routing
-├── backend/               Go + Gin API
-│   ├── controllers/       Route handlers
-│   ├── models/            GORM models
-│   ├── database/          DB init and migrations
-│   └── utils/             JWT and helpers
-├── render.yaml            Render Blueprint (backend + Postgres)
-└── netlify.toml           Netlify build config (frontend)
-```
+- In Vercel, set the project's root directory to `backend`, and add `DATABASE_URL`, `JWT_SECRET` and `ALLOWED_ORIGINS`.
+  Vercel doesn't keep files, so SQLite can't be used there.
+- Put the backend's address in `src/environments/environment.production.ts`.
 
-## Team
+## Team Members and Roles
 
-| Name | Role |
-|------|------|
-| Gianfranco Cortes-Arroyo | Back-end |
-| Sri Vaishnavi Borusu | Back-end |
-| Bo-Hao Wang | Front-end |
-| Sanket Jadhao | Front-end |
+| Name                     | Role      |
+| ------------------------ | --------- |
+| Gianfranco Cortes-Arroyo | Back-end  |
+| Sri Vaishnavi Borusu     | Back-end  |
+| Bo-Hao Wang              | Front-end |
+| Sanket Jadhao            | Front-end |

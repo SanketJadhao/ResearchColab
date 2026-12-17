@@ -3,15 +3,18 @@ package controllers
 import (
 	"backend/database"
 	"backend/models"
+	"backend/utils"
+	"errors"
+	"log"
 	"net/http"
-	"strconv"
 
 	"github.com/gin-gonic/gin"
+	"gorm.io/gorm"
 )
 
 type ProfileRetrievalResponse struct {
 	UserID      uint   `json:"user_id"`
-	Email       string `json:"email"`
+	Email       string `json:"email,omitempty"`
 	FullName    string `json:"full_name"`
 	Bio         string `json:"bio"`
 	Affiliation string `json:"affiliation"`
@@ -24,50 +27,57 @@ type ProfileRetrievalResponse struct {
 
 // RetrieveUserProfile godoc
 // @Summary      Get user profile
-// @Description  Retrieve user profile information by user ID.
+// @Description  Retrieve user profile information by user ID. The email is only included for your own profile.
 // @Tags         Users
 // @Accept       json
 // @Produce      json
+// @Security     BearerAuth
 // @Param        id path string true "User ID"
 // @Success      200  {object}  ProfileRetrievalResponse
+// @Failure      400  {object}  ErrorResponse
+// @Failure      401  {object}  ErrorResponse
 // @Failure      404  {object}  ErrorResponse
 // @Failure      500  {object}  ErrorResponse
 // @Router       /users/{id}/profile [get]
 func RetrieveUserProfile(c *gin.Context) {
-	userID := c.Param("id")
-
-	uid, err := strconv.ParseUint(userID, 10, 32)
-	if err != nil {
+	userID, ok := utils.ParseIDParam(c, "id")
+	if !ok {
 		c.JSON(http.StatusBadRequest, ErrorResponse{Error: "Invalid user ID"})
 		return
 	}
 
+	// get user and user profile
 	var user models.User
-	if err := database.DB.First(&user, userID).Error; err != nil {
+	err := database.DB.Preload("Profile").First(&user, userID).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
 		c.JSON(http.StatusNotFound, ErrorResponse{Error: "User not found"})
 		return
 	}
-
-	// auto-create profile if missing
-	var profile models.UserProfile
-	if err := database.DB.Where("user_id = ?", uid).FirstOrCreate(&profile, models.UserProfile{UserID: uint(uid)}).Error; err != nil {
-		c.JSON(http.StatusInternalServerError, ErrorResponse{Error: "Failed to load profile"})
+	if err != nil {
+		log.Println("retrieve profile:", err)
+		c.JSON(http.StatusInternalServerError, ErrorResponse{Error: "Failed to fetch profile"})
 		return
 	}
 
+	// create response with new fields
 	response := ProfileRetrievalResponse{
 		UserID:      user.ID,
-		Email:       user.Email,
-		FullName:    profile.FullName,
-		Bio:         profile.Bio,
-		Affiliation: profile.Affiliation,
-		Skills:      profile.Skills,
-		Role:        profile.Role,
-		Projects:    profile.Projects,
-		Location:    profile.Location,
-		GitHub:      profile.GitHub,
+		FullName:    user.Profile.FullName,
+		Bio:         user.Profile.Bio,
+		Affiliation: user.Profile.Affiliation,
+		Skills:      user.Profile.Skills,
+		Role:        user.Profile.Role,
+		Projects:    user.Profile.Projects,
+		Location:    user.Profile.Location,
+		GitHub:      user.Profile.GitHub,
 	}
 
+	// email addresses are only shown to their owner
+	if utils.InferUserID(c) == user.ID {
+		response.Email = user.Email
+	}
+
+	// respond on success
 	c.JSON(http.StatusOK, response)
 }
 
@@ -103,11 +113,8 @@ type ProfileEditResponse struct {
 // @Failure      500 {object} ErrorResponse
 // @Router       /users/{id}/profile [put]
 func EditUserProfile(c *gin.Context) {
-	userID := c.Param("id")
-
-	// convert userID string to uint
-	uid, err := strconv.ParseUint(userID, 10, 32)
-	if err != nil {
+	userID, ok := utils.ParseIDParam(c, "id")
+	if !ok {
 		c.JSON(http.StatusBadRequest, ErrorResponse{Error: "Invalid user ID"})
 		return
 	}
@@ -121,7 +128,7 @@ func EditUserProfile(c *gin.Context) {
 
 	// find or create the profile linked to this user
 	var profile models.UserProfile
-	result := database.DB.Where("user_id = ?", userID).FirstOrCreate(&profile, models.UserProfile{UserID: uint(uid)})
+	result := database.DB.Where("user_id = ?", userID).FirstOrCreate(&profile, models.UserProfile{UserID: userID})
 	if result.Error != nil {
 		c.JSON(http.StatusInternalServerError, ErrorResponse{Error: "Failed to find/create profile"})
 		return

@@ -6,12 +6,13 @@ definitions:
         type: string
       role:
         enum:
-          - programmer
-          - editor
+        - programmer
+        - editor
+        - researcher
         type: string
     required:
-      - email
-      - role
+    - email
+    - role
     type: object
   controllers.CollabInvitationResponse:
     properties:
@@ -47,7 +48,51 @@ definitions:
     properties:
       invitations:
         items:
-          $ref: "#/definitions/controllers.InvitationDetail"
+          $ref: '#/definitions/controllers.InvitationDetail'
+        type: array
+    type: object
+  controllers.JoinProjectRequest:
+    properties:
+      message:
+        maxLength: 1000
+        type: string
+      role:
+        enum:
+        - programmer
+        - editor
+        - researcher
+        type: string
+    required:
+    - role
+    type: object
+  controllers.JoinRequestDetail:
+    properties:
+      affiliation:
+        type: string
+      created_at:
+        type: string
+      email:
+        type: string
+      id:
+        type: integer
+      message:
+        type: string
+      name:
+        type: string
+      project_id:
+        type: integer
+      project_title:
+        type: string
+      role:
+        type: string
+      skills:
+        type: string
+    type: object
+  controllers.JoinRequestListResponse:
+    properties:
+      requests:
+        items:
+          $ref: '#/definitions/controllers.JoinRequestDetail'
         type: array
     type: object
   controllers.MessageResponse:
@@ -102,29 +147,6 @@ definitions:
       user_id:
         type: integer
     type: object
-  controllers.ProjectCreationRequest:
-    properties:
-      description:
-        type: string
-      required_skills:
-        items:
-          type: string
-        type: array
-      status:
-        enum:
-          - open
-          - in-progress
-          - completed
-        type: string
-      title:
-        type: string
-      visibility:
-        enum:
-          - private
-        type: string
-    required:
-      - title
-    type: object
   controllers.ProjectCreationResponse:
     properties:
       id:
@@ -133,12 +155,71 @@ definitions:
         example: Project successfully created
         type: string
     type: object
+  controllers.ProjectDetailResponse:
+    properties:
+      description:
+        type: string
+      id:
+        type: integer
+      membership:
+        enum:
+        - none
+        - requested
+        - collaborator
+        - owner
+        type: string
+      owner_id:
+        type: integer
+      owner_name:
+        type: string
+      required_skills:
+        items:
+          type: string
+        type: array
+      status:
+        type: string
+      team:
+        items:
+          $ref: '#/definitions/controllers.TeamMember'
+        type: array
+      title:
+        type: string
+      visibility:
+        type: string
+    type: object
   controllers.ProjectListResponse:
     properties:
       projects:
         items:
-          $ref: "#/definitions/controllers.ProjectRetrievalResponse"
+          $ref: '#/definitions/controllers.ProjectRetrievalResponse'
         type: array
+    type: object
+  controllers.ProjectRequest:
+    properties:
+      description:
+        maxLength: 5000
+        type: string
+      required_skills:
+        items:
+          type: string
+        maxItems: 50
+        type: array
+      status:
+        enum:
+        - open
+        - in-progress
+        - completed
+        type: string
+      title:
+        maxLength: 200
+        type: string
+      visibility:
+        enum:
+        - private
+        - public
+        type: string
+    required:
+    - title
     type: object
   controllers.ProjectRetrievalResponse:
     properties:
@@ -148,6 +229,8 @@ definitions:
         type: integer
       owner_id:
         type: integer
+      owner_name:
+        type: string
       required_skills:
         items:
           type: string
@@ -159,6 +242,13 @@ definitions:
       visibility:
         type: string
     type: object
+  controllers.TeamMember:
+    properties:
+      name:
+        type: string
+      role:
+        type: string
+    type: object
   controllers.UserLoginRequest:
     properties:
       email:
@@ -166,8 +256,8 @@ definitions:
       password:
         type: string
     required:
-      - email
-      - password
+    - email
+    - password
     type: object
   controllers.UserLoginResponse:
     properties:
@@ -183,7 +273,13 @@ definitions:
       email:
         type: string
       password:
+        description: bcrypt ignores everything past 72 bytes
+        maxLength: 72
+        minLength: 8
         type: string
+    required:
+    - email
+    - password
     type: object
   controllers.UserRegistrationResponse:
     properties:
@@ -193,7 +289,7 @@ definitions:
       user_id:
         type: integer
     type: object
-host: https://researchcolab.onrender.com
+host: localhost:8080
 info:
   contact: {}
   title: The Grid Backend API
@@ -202,369 +298,583 @@ paths:
   /auth/login:
     post:
       consumes:
-        - application/json
-      description:
-        Authenticate user login with email and password, returns JWT token
+      - application/json
+      description: Authenticate user login with email and password, returns JWT token
         on success.
       parameters:
-        - description: User credentials
-          in: body
-          name: requestBody
-          required: true
-          schema:
-            $ref: "#/definitions/controllers.UserLoginRequest"
+      - description: User credentials
+        in: body
+        name: requestBody
+        required: true
+        schema:
+          $ref: '#/definitions/controllers.UserLoginRequest'
       produces:
-        - application/json
+      - application/json
       responses:
         "200":
           description: OK
           schema:
-            $ref: "#/definitions/controllers.UserLoginResponse"
+            $ref: '#/definitions/controllers.UserLoginResponse'
         "400":
           description: Bad Request
           schema:
-            $ref: "#/definitions/controllers.ErrorResponse"
+            $ref: '#/definitions/controllers.ErrorResponse'
         "401":
           description: Unauthorized
           schema:
-            $ref: "#/definitions/controllers.ErrorResponse"
+            $ref: '#/definitions/controllers.ErrorResponse'
         "500":
           description: Internal Server Error
           schema:
-            $ref: "#/definitions/controllers.ErrorResponse"
+            $ref: '#/definitions/controllers.ErrorResponse'
       summary: Login user
       tags:
-        - Authentication
+      - Authentication
   /auth/register:
     post:
       consumes:
-        - application/json
-      description:
-        Create a new user account using user credentials. The provided
+      - application/json
+      description: Create a new user account using user credentials. The provided
         password is hashed before storing to database. A blank user profile is created.
       parameters:
-        - description: User credentials
-          in: body
-          name: requestBody
-          required: true
-          schema:
-            $ref: "#/definitions/controllers.UserRegistrationRequest"
+      - description: User credentials
+        in: body
+        name: requestBody
+        required: true
+        schema:
+          $ref: '#/definitions/controllers.UserRegistrationRequest'
       produces:
-        - application/json
+      - application/json
       responses:
         "201":
           description: Created
           schema:
-            $ref: "#/definitions/controllers.UserRegistrationResponse"
+            $ref: '#/definitions/controllers.UserRegistrationResponse'
         "400":
           description: Bad Request
           schema:
-            $ref: "#/definitions/controllers.ErrorResponse"
-        "500":
-          description: Internal Server Error
-          schema:
-            $ref: "#/definitions/controllers.ErrorResponse"
-      summary: Register a new user
-      tags:
-        - Authentication
-  /projects:
-    get:
-      consumes:
-        - application/json
-      description: Retrieves a list of all research projects
-      produces:
-        - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            $ref: "#/definitions/controllers.ProjectListResponse"
-        "500":
-          description: Internal Server Error
-          schema:
-            $ref: "#/definitions/controllers.ErrorResponse"
-      summary: List all research projects
-      tags:
-        - Projects
-    post:
-      consumes:
-        - application/json
-      description: Creates a new research project and assigns the creator as an owner
-      parameters:
-        - description: Project attributes
-          in: body
-          name: request
-          required: true
-          schema:
-            $ref: "#/definitions/controllers.ProjectCreationRequest"
-      produces:
-        - application/json
-      responses:
-        "201":
-          description: Created
-          schema:
-            $ref: "#/definitions/controllers.ProjectCreationResponse"
-        "400":
-          description: Bad Request
-          schema:
-            $ref: "#/definitions/controllers.ErrorResponse"
-        "500":
-          description: Internal Server Error
-          schema:
-            $ref: "#/definitions/controllers.ErrorResponse"
-      summary: Create research project
-      tags:
-        - Projects
-  /projects/{id}:
-    get:
-      consumes:
-        - application/json
-      description: Retrieves details of a specific research project by ID
-      parameters:
-        - description: Project ID
-          in: path
-          name: id
-          required: true
-          type: integer
-      produces:
-        - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            $ref: "#/definitions/controllers.ProjectRetrievalResponse"
-        "404":
-          description: Not Found
-          schema:
-            $ref: "#/definitions/controllers.ErrorResponse"
-        "500":
-          description: Internal Server Error
-          schema:
-            $ref: "#/definitions/controllers.ErrorResponse"
-      summary: Get research project details
-      tags:
-        - Projects
-  /projects/{id}/collaborators:
-    post:
-      consumes:
-        - application/json
-      description: Sends an invitation to a user to collaborate on a project
-      parameters:
-        - description: Project ID
-          in: path
-          name: id
-          required: true
-          type: integer
-        - description: Invitation details
-          in: body
-          name: request
-          required: true
-          schema:
-            $ref: "#/definitions/controllers.CollabInvitationRequest"
-      produces:
-        - application/json
-      responses:
-        "201":
-          description: Created
-          schema:
-            $ref: "#/definitions/controllers.CollabInvitationResponse"
-        "400":
-          description: Bad Request
-          schema:
-            $ref: "#/definitions/controllers.ErrorResponse"
-        "403":
-          description: Forbidden
-          schema:
-            $ref: "#/definitions/controllers.ErrorResponse"
-        "404":
-          description: Not Found
-          schema:
-            $ref: "#/definitions/controllers.ErrorResponse"
+            $ref: '#/definitions/controllers.ErrorResponse'
         "409":
           description: Conflict
           schema:
-            $ref: "#/definitions/controllers.ErrorResponse"
+            $ref: '#/definitions/controllers.ErrorResponse'
         "500":
           description: Internal Server Error
           schema:
-            $ref: "#/definitions/controllers.ErrorResponse"
-      summary: Invite a collaborator to a project
+            $ref: '#/definitions/controllers.ErrorResponse'
+      summary: Register a new user
       tags:
-        - Projects
-  /projects/{id}/collaborators/invitations/{invitationId}/{action}:
-    post:
+      - Authentication
+  /projects:
+    get:
       consumes:
-        - application/json
-      description: Allows a user to accept or reject a collaboration invitation
-      parameters:
-        - description: Project ID
-          in: path
-          name: id
-          required: true
-          type: integer
-        - description: Invitation ID
-          in: path
-          name: invitationId
-          required: true
-          type: integer
-        - description: Action (accept/reject)
-          in: path
-          name: action
-          required: true
-          type: string
+      - application/json
+      description: Retrieves the public research projects, most recently updated first
       produces:
-        - application/json
+      - application/json
       responses:
         "200":
           description: OK
           schema:
-            $ref: "#/definitions/controllers.MessageResponse"
+            $ref: '#/definitions/controllers.ProjectListResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/controllers.ErrorResponse'
+      summary: List public research projects
+      tags:
+      - Projects
+    post:
+      consumes:
+      - application/json
+      description: Creates a new research project and assigns the creator as an owner
+      parameters:
+      - description: Project attributes
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/controllers.ProjectRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/controllers.ProjectCreationResponse'
         "400":
           description: Bad Request
           schema:
-            $ref: "#/definitions/controllers.ErrorResponse"
+            $ref: '#/definitions/controllers.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/controllers.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Create research project
+      tags:
+      - Projects
+  /projects/{id}:
+    get:
+      consumes:
+      - application/json
+      description: Retrieves details of a specific research project by ID. Private
+        projects are only visible to their members.
+      parameters:
+      - description: Project ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/controllers.ProjectDetailResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/controllers.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/controllers.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/controllers.ErrorResponse'
+      summary: Get research project details
+      tags:
+      - Projects
+    put:
+      consumes:
+      - application/json
+      description: Updates a research project. Only its owner can do this.
+      parameters:
+      - description: Project ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: Project attributes
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/controllers.ProjectRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/controllers.ProjectDetailResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/controllers.ErrorResponse'
         "401":
           description: Unauthorized
           schema:
-            $ref: "#/definitions/controllers.ErrorResponse"
+            $ref: '#/definitions/controllers.ErrorResponse'
         "403":
           description: Forbidden
           schema:
-            $ref: "#/definitions/controllers.ErrorResponse"
+            $ref: '#/definitions/controllers.ErrorResponse'
         "404":
           description: Not Found
           schema:
-            $ref: "#/definitions/controllers.ErrorResponse"
+            $ref: '#/definitions/controllers.ErrorResponse'
         "500":
           description: Internal Server Error
           schema:
-            $ref: "#/definitions/controllers.ErrorResponse"
-      summary: Accept or reject a project invitation
+            $ref: '#/definitions/controllers.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Update research project
       tags:
-        - Projects
-  /projects/invitations:
-    get:
+      - Projects
+  /projects/{id}/collaborators:
+    post:
       consumes:
-        - application/json
-      description: Retrieves all pending invitations for the authenticated user
-      produces:
-        - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            $ref: "#/definitions/controllers.InvitationListResponse"
-        "401":
-          description: Unauthorized
-          schema:
-            $ref: "#/definitions/controllers.ErrorResponse"
-        "500":
-          description: Internal Server Error
-          schema:
-            $ref: "#/definitions/controllers.ErrorResponse"
-      summary: List pending invitations for the authenticated user
-      tags:
-        - Projects
-  /projects/user:
-    get:
-      consumes:
-        - application/json
-      description:
-        Retrieves a list of all projects where the user is either the owner
-        or a collaborator
-      produces:
-        - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            $ref: "#/definitions/controllers.ProjectListResponse"
-        "401":
-          description: Unauthorized
-          schema:
-            $ref: "#/definitions/controllers.ErrorResponse"
-        "500":
-          description: Internal Server Error
-          schema:
-            $ref: "#/definitions/controllers.ErrorResponse"
-      summary: List projects the authenticated user is involved in
-      tags:
-        - Projects
-  /users/{id}/profile:
-    get:
-      consumes:
-        - application/json
-      description: Retrieve user profile information by user ID.
+      - application/json
+      description: Sends an invitation to a user to collaborate on a project
       parameters:
-        - description: User ID
-          in: path
-          name: id
-          required: true
-          type: string
+      - description: Project ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: Invitation details
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/controllers.CollabInvitationRequest'
       produces:
-        - application/json
+      - application/json
       responses:
-        "200":
-          description: OK
+        "201":
+          description: Created
           schema:
-            $ref: "#/definitions/controllers.ProfileRetrievalResponse"
-        "404":
-          description: Not Found
-          schema:
-            $ref: "#/definitions/controllers.ErrorResponse"
-        "500":
-          description: Internal Server Error
-          schema:
-            $ref: "#/definitions/controllers.ErrorResponse"
-      summary: Get user profile
-      tags:
-        - Users
-    put:
-      consumes:
-        - application/json
-      description: Update an existing user profile with new information.
-      parameters:
-        - description: User ID
-          in: path
-          name: id
-          required: true
-          type: string
-        - description: Profile information
-          in: body
-          name: request
-          required: true
-          schema:
-            $ref: "#/definitions/controllers.ProfileEditRequest"
-      produces:
-        - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            $ref: "#/definitions/controllers.ProfileEditResponse"
+            $ref: '#/definitions/controllers.CollabInvitationResponse'
         "400":
           description: Bad Request
           schema:
-            $ref: "#/definitions/controllers.ErrorResponse"
-        "401":
-          description: Unauthorized - Missing or invalid JWT token
-          schema:
-            $ref: "#/definitions/controllers.ErrorResponse"
+            $ref: '#/definitions/controllers.ErrorResponse'
         "403":
-          description: Forbidden - Cannot modify another user's profile
+          description: Forbidden
           schema:
-            $ref: "#/definitions/controllers.ErrorResponse"
+            $ref: '#/definitions/controllers.ErrorResponse'
         "404":
           description: Not Found
           schema:
-            $ref: "#/definitions/controllers.ErrorResponse"
+            $ref: '#/definitions/controllers.ErrorResponse'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/controllers.ErrorResponse'
         "500":
           description: Internal Server Error
           schema:
-            $ref: "#/definitions/controllers.ErrorResponse"
+            $ref: '#/definitions/controllers.ErrorResponse'
       security:
-        - BearerAuth: []
+      - BearerAuth: []
+      summary: Invite a collaborator to a project
+      tags:
+      - Projects
+  /projects/{id}/collaborators/invitations/{invitationId}/{action}:
+    post:
+      consumes:
+      - application/json
+      description: Allows a user to accept or reject a collaboration invitation
+      parameters:
+      - description: Project ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: Invitation ID
+        in: path
+        name: invitationId
+        required: true
+        type: integer
+      - description: Action (accept/reject)
+        in: path
+        name: action
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/controllers.MessageResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/controllers.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/controllers.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/controllers.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/controllers.ErrorResponse'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/controllers.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/controllers.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Accept or reject a project invitation
+      tags:
+      - Projects
+  /projects/{id}/requests:
+    post:
+      consumes:
+      - application/json
+      description: Asks the owner of a public project to add the authenticated user
+        as a collaborator
+      parameters:
+      - description: Project ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: Role and message
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/controllers.JoinProjectRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/controllers.MessageResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/controllers.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/controllers.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/controllers.ErrorResponse'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/controllers.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/controllers.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Ask to join a project
+      tags:
+      - Projects
+  /projects/{id}/requests/{requestId}/{action}:
+    post:
+      description: Allows a project's owner to accept or reject a request to join
+        it
+      parameters:
+      - description: Project ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: Request ID
+        in: path
+        name: requestId
+        required: true
+        type: integer
+      - description: Action (accept/reject)
+        in: path
+        name: action
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/controllers.MessageResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/controllers.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/controllers.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/controllers.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/controllers.ErrorResponse'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/controllers.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/controllers.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Accept or reject a request to join a project
+      tags:
+      - Projects
+  /projects/invitations:
+    get:
+      consumes:
+      - application/json
+      description: Retrieves all pending invitations for the authenticated user
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/controllers.InvitationListResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/controllers.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/controllers.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: List pending invitations for the authenticated user
+      tags:
+      - Projects
+  /projects/requests:
+    get:
+      description: Retrieves the pending requests for every project the authenticated
+        user owns
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/controllers.JoinRequestListResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/controllers.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/controllers.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: List pending requests to join the authenticated user's projects
+      tags:
+      - Projects
+  /projects/user:
+    get:
+      consumes:
+      - application/json
+      description: Retrieves a list of all projects where the user is either the owner
+        or a collaborator
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/controllers.ProjectListResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/controllers.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/controllers.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: List projects the authenticated user is involved in
+      tags:
+      - Projects
+  /users/{id}/profile:
+    get:
+      consumes:
+      - application/json
+      description: Retrieve user profile information by user ID. The email is only
+        included for your own profile.
+      parameters:
+      - description: User ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/controllers.ProfileRetrievalResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/controllers.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/controllers.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/controllers.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/controllers.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get user profile
+      tags:
+      - Users
+    put:
+      consumes:
+      - application/json
+      description: Update an existing user profile with new information.
+      parameters:
+      - description: User ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Profile information
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/controllers.ProfileEditRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/controllers.ProfileEditResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/controllers.ErrorResponse'
+        "401":
+          description: Unauthorized - Missing or invalid JWT token
+          schema:
+            $ref: '#/definitions/controllers.ErrorResponse'
+        "403":
+          description: Forbidden - Cannot modify another user's profile
+          schema:
+            $ref: '#/definitions/controllers.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/controllers.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/controllers.ErrorResponse'
+      security:
+      - BearerAuth: []
       summary: Edit user profile
       tags:
-        - Users
+      - Users
+securityDefinitions:
+  BearerAuth:
+    in: header
+    name: Authorization
+    type: apiKey
 swagger: "2.0"

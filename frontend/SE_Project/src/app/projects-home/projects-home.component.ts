@@ -1,121 +1,60 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
-import { CommonModule, TitleCasePipe } from '@angular/common';
-import { Router } from '@angular/router';
-import { MatSnackBar } from '@angular/material/snack-bar';
-import { MatButtonModule } from '@angular/material/button';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
-import { MatSelectModule } from '@angular/material/select';
-import { MatChipInputEvent, MatChipsModule } from '@angular/material/chips';
-import { MatIconModule } from '@angular/material/icon';
-import { COMMA, ENTER } from '@angular/cdk/keycodes';
-import {
-  FormBuilder,
-  FormGroup,
-  Validators,
-  ReactiveFormsModule,
-} from '@angular/forms';
+import { Component, inject, signal } from '@angular/core';
+import { MatDialog } from '@angular/material/dialog';
+import { Router, RouterLink } from '@angular/router';
 
+import { apiErrorMessage } from '../core/api-error';
+import { reloadAfterLogin } from '../core/reload-after-login';
+import { SessionService } from '../core/session.service';
+import { CreateProjectDialogComponent } from '../create-project/create-project-dialog.component';
 import { Project, ProjectService } from '../services/project.service';
-import { HeaderComponent } from '../header/header.component';
-import { pageAnimation } from '../animations';
+import { gridDialog } from '../ui/dialog';
+import { ProjectCardComponent } from '../ui/project-card.component';
 
 @Component({
   selector: 'app-projects-home',
-  standalone: true,
-  imports: [
-    CommonModule,
-    TitleCasePipe,
-    HeaderComponent,
-    ReactiveFormsModule,
-    MatButtonModule,
-    MatFormFieldModule,
-    MatInputModule,
-    MatSelectModule,
-    MatChipsModule,
-    MatIconModule,
-  ],
+  imports: [ProjectCardComponent, RouterLink],
   templateUrl: './projects-home.component.html',
-  styleUrls: ['./projects-home.component.css'],
-  animations: [pageAnimation],
+  styleUrl: './projects-home.component.css',
 })
-export class ProjectsHomeComponent implements OnInit {
-  projects   = signal<Project[]>([]);
-  loading    = signal(true);
-  submitting = signal(false);
-  showCreateModal = signal(false);
-  createForm!: FormGroup;
+export class ProjectsHomeComponent {
+  private projectService = inject(ProjectService);
+  private dialog = inject(MatDialog);
+  private router = inject(Router);
 
-  readonly separatorKeysCodes = [ENTER, COMMA] as const;
-  readonly addOnBlur = true;
-  skills = signal<string[]>([]);
+  userId = inject(SessionService).userId;
+  projects = signal<Project[]>([]);
+  loading = signal(true);
+  error = signal<string | null>(null);
 
-  private snackBar = inject(MatSnackBar);
-
-  statusOptions     = ['open', 'closed'];
-  visibilityOptions = ['private', 'public'];
-
-  constructor(
-    private projectService: ProjectService,
-    private router: Router,
-    private fb: FormBuilder
-  ) {}
-
-  ngOnInit() {
-    this.createForm = this.fb.group({
-      title:       ['', Validators.required],
-      description: [''],
-      status:      ['open', Validators.required],
-      visibility:  ['private', Validators.required],
-    });
-    this.loadProjects();
+  constructor() {
+    this.load();
+    reloadAfterLogin(() => !!this.error(), () => this.load());
   }
 
-  loadProjects() {
+  load() {
     this.loading.set(true);
+    this.error.set(null);
     this.projectService.getUserProjects().subscribe({
-      next: (r) => { this.loading.set(false); this.projects.set(r.projects || []); },
-      error: () => {
+      next: (projects) => {
+        this.projects.set(projects);
         this.loading.set(false);
-        this.snackBar.open('Failed to load projects.', 'Close', { duration: 4000, verticalPosition: 'top' });
+      },
+      error: (error) => {
+        this.error.set(apiErrorMessage(error, "Couldn't load your projects."));
+        this.loading.set(false);
       },
     });
   }
 
-  onCreateProject()  { this.showCreateModal.set(true); }
-
-  closeModal() {
-    this.showCreateModal.set(false);
-    this.skills.set([]);
-    this.createForm.reset({ title: '', description: '', status: 'open', visibility: 'private' });
+  create() {
+    this.dialog
+      .open<CreateProjectDialogComponent, void, number>(
+        CreateProjectDialogComponent,
+        gridDialog('create-title', '520px')
+      )
+      .afterClosed()
+      .subscribe((id) => {
+        if (id) this.router.navigate(['/projects', id]);
+      });
   }
-
-  handleAddSkill(event: MatChipInputEvent) {
-    const v = (event.value || '').trim();
-    if (v) this.skills.update((s) => [...s, v]);
-    event.chipInput!.clear();
-  }
-
-  handleDeleteSkill(skill: string) { this.skills.update((s) => s.filter((x) => x !== skill)); }
-
-  submitCreateForm() {
-    if (this.createForm.invalid) { this.createForm.markAllAsTouched(); return; }
-    this.submitting.set(true);
-    const { title, description, status, visibility } = this.createForm.value;
-    const newProject: Project = { title, description: description || '', status, visibility, required_skills: this.skills() };
-    this.projectService.createProject(newProject).subscribe({
-      next: () => {
-        this.submitting.set(false);
-        this.snackBar.open('Project created!', 'Close', { duration: 3000, verticalPosition: 'top' });
-        this.closeModal();
-        this.loadProjects();
-      },
-      error: () => {
-        this.submitting.set(false);
-        this.snackBar.open('Failed to create project.', 'Close', { duration: 4000, verticalPosition: 'top' });
-      },
-    });
-  }
-
-  openProject(id: number | undefined) { if (id != null) this.router.navigate(['/projects', id]); }
 }

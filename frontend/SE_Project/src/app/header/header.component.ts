@@ -1,84 +1,84 @@
-import { Component, signal } from '@angular/core';
-import { Router } from '@angular/router';
-import { CommonModule } from '@angular/common';
-import { InvitationsModalComponent } from '../invitations-modal/invitations-modal.component';
-import { LoginComponent } from '../login/login.component';
-import { RegistrationComponent } from '../registration/registration.component';
+import { Component, effect, inject, signal, untracked } from '@angular/core';
+import { MatDialog } from '@angular/material/dialog';
+import { MatMenuModule } from '@angular/material/menu';
+import { Router, RouterLink, RouterLinkActive } from '@angular/router';
+import { forkJoin } from 'rxjs';
+
+import { AuthDialogService } from '../auth/auth-dialog.service';
+import { SessionService } from '../core/session.service';
+import { InvitationsDialogComponent } from '../invitations/invitations-dialog.component';
+import { ProjectService } from '../services/project.service';
+import { gridDialog } from '../ui/dialog';
 
 @Component({
   selector: 'app-header',
-  standalone: true,
-  imports: [CommonModule, InvitationsModalComponent, LoginComponent, RegistrationComponent],
+  imports: [MatMenuModule, RouterLink, RouterLinkActive],
   templateUrl: './header.component.html',
-  styleUrls: ['./header.component.css'],
+  styleUrl: './header.component.css',
 })
 export class HeaderComponent {
-  mobileMenuOpen   = signal(false);
-  dropdownOpen     = signal(false);
-  showInvitationsModal = signal(false);
-  showLoginModal   = signal(false);
-  showRegisterModal = signal(false);
+  private router = inject(Router);
+  private dialog = inject(MatDialog);
+  private session = inject(SessionService);
+  private authDialog = inject(AuthDialogService);
+  private projectService = inject(ProjectService);
 
-  constructor(private router: Router) {}
+  isLoggedIn = this.session.isLoggedIn;
+  // invitations and join requests waiting for an answer
+  pending = signal(0);
 
-  isLoggedIn(): boolean {
-    return !!localStorage.getItem('token');
+  constructor() {
+    effect(() => {
+      if (this.isLoggedIn()) {
+        untracked(() => this.countPending());
+      } else {
+        this.pending.set(0);
+      }
+    });
   }
 
-  getDisplayName(): string {
-    const email = localStorage.getItem('userEmail');
-    if (!email) return 'PLAYER';
-    const name = email.split('@')[0].toUpperCase();
-    return name.length > 12 ? name.substring(0, 12) + '…' : name;
+  logIn() {
+    this.authDialog.open('login');
   }
 
-  navigate(path: string) {
-    this.mobileMenuOpen.set(false);
-    this.dropdownOpen.set(false);
-    this.router.navigate([path]);
+  signUp() {
+    this.authDialog.open('signup');
   }
 
-  goHome()    { this.navigate('/'); }
-  goToAbout() { this.navigate('/about'); }
-  goToProfile() { this.navigate('/edit-profile'); }
-
-  goToProjects() {
-    this.mobileMenuOpen.set(false);
-    if (!this.isLoggedIn()) { this.openLogin(); } else { this.navigate('/projects'); }
-  }
-
-  goToInvitations() {
-    this.mobileMenuOpen.set(false);
-    if (!this.isLoggedIn()) { this.openLogin(); } else { this.showInvitationsModal.set(true); }
-  }
-
-  openLogin() {
-    this.showRegisterModal.set(false);
-    this.showLoginModal.set(true);
-    this.mobileMenuOpen.set(false);
-  }
-
-  openRegister() {
-    this.showLoginModal.set(false);
-    this.showRegisterModal.set(true);
-    this.mobileMenuOpen.set(false);
-  }
-
-  closeAuth() {
-    this.showLoginModal.set(false);
-    this.showRegisterModal.set(false);
-  }
-
-  hideInvitationsModal() { this.showInvitationsModal.set(false); }
-
-  toggleDropdown() { this.dropdownOpen.set(!this.dropdownOpen()); }
-
-  logout() {
-    localStorage.removeItem('token');
-    localStorage.removeItem('userId');
-    localStorage.removeItem('userEmail');
-    this.dropdownOpen.set(false);
-    this.mobileMenuOpen.set(false);
+  logOut() {
+    this.session.end();
     this.router.navigate(['/']);
+  }
+
+  openInvitations() {
+    if (!this.isLoggedIn()) {
+      this.authDialog.open('login', {
+        message: 'Log in or sign up first to see your invitations.',
+        afterLogin: () => this.openInvitations(),
+      });
+      return;
+    }
+
+    this.dialog
+      .open<InvitationsDialogComponent, void, number>(
+        InvitationsDialogComponent,
+        gridDialog('invitations-title', '480px')
+      )
+      .afterClosed()
+      .subscribe((projectId) => {
+        this.countPending();
+        if (projectId) this.router.navigate(['/projects', projectId]);
+      });
+  }
+  private countPending() {
+    forkJoin([
+      this.projectService.getInvitations(),
+      this.projectService.getJoinRequests(),
+    ]).subscribe({
+      next: ([invitations, requests]) =>
+        this.pending.set(invitations.length + requests.length),
+      // only a hint, so no reason to bother the user
+      error: () => this.pending.set(0),
+    });
   }
 }

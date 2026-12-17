@@ -1,15 +1,34 @@
-import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { Injectable, inject } from '@angular/core';
+import { Observable, map, tap } from 'rxjs';
+
 import { environment } from '../../environments/environment';
+import { SessionService } from '../core/session.service';
+
+interface LoginResponse {
+  token: string;
+  user_id: number;
+}
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
-  private loginUrl = `${environment.apiUrl}/auth/login`;
+  private http = inject(HttpClient);
+  private session = inject(SessionService);
+  private url = `${environment.apiUrl}/auth`;
 
-  constructor(private http: HttpClient) {}
+  login(email: string, password: string): Observable<void> {
+    return this.http
+      .post<LoginResponse>(`${this.url}/login`, { email, password })
+      .pipe(
+        tap(({ token, user_id }) => this.session.start({ token, userId: user_id })),
+        map(() => undefined)
+      );
+  }
 
-  login(email: string, password: string): Observable<{ token: string; user_id: number }> {
-    return this.http.post<{ token: string; user_id: number }>(this.loginUrl, { email, password });
+  register(email: string, password: string): Observable<{ message: string }> {
+    return this.http.post<{ message: string }>(`${this.url}/register`, {
+      email,
+      password,
+    });
   }
 }

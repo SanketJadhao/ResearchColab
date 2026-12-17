@@ -1,0 +1,24 @@
+<app-dialog-header
+  titleId="auth-title"
+  [title]="isSignup() ? 'Join The Grid' : 'Welcome back'"
+  [subtitle]="
+    isSignup()
+      ? 'Create an account to find collaborators.'
+      : 'Log in to pick up where you left off.'
+  "
+/>
+
+<div class="grid-dialog__body">
+  @if (message()) {
+    <p class="auth__message" role="status">
+      <mat-icon aria-hidden="true">lock</mat-icon>
+      {{ message() }}
+    </p>
+  }
+
+  @if (isSignup()) {
+    <app-registration animate.enter="auth__form--enter" />
+  } @else {
+    <app-login animate.enter="auth__form--enter" />
+  }
+</div>

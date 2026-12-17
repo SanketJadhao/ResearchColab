@@ -1,37 +1,93 @@
-.editor-page {
-  min-height: calc(100vh - 60px);
-  padding: 50px 5%;
+.back {
+  display: inline-block;
+  margin-bottom: 18px;
+  color: #1e293b;
+  font-weight: 600;
+  text-decoration: none;
 }
 
-.pg-title {
-  font-family: var(--font-px);
-  font-size: 0.875rem;
-  color: var(--primary);
-  margin-bottom: 40px;
-  letter-spacing: 0.04em;
+.back:hover {
+  text-decoration: underline;
 }
 
-.editor-form {
+.page__title {
+  overflow-wrap: anywhere;
+}
+
+.editor {
+  margin-top: 24px;
+}
+
+.editor__skill {
+  flex: 1 1 120px;
+  min-width: 120px;
+  padding: 6px 4px;
+  border: none;
+  background: transparent;
+  font-size: 16px;
+  outline: none;
+}
+
+.details {
+  display: grid;
+  gap: 24px;
+  justify-items: start;
+}
+
+.details section {
+  width: 100%;
+}
+
+.details__title {
+  margin-bottom: 8px;
+  color: #1e293b;
+  font-size: 17px;
+}
+
+.details__text {
+  color: #334155;
+  font-size: 16px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.details__skills {
   display: flex;
-  flex-direction: column;
-  gap: 4px;
-  max-width: 600px;
-}
-
-.editor-form mat-form-field { width: 100%; }
-
-::ng-deep .editor-form .mat-mdc-text-field-wrapper {
-  background: var(--bg-2) !important;
-}
-
-.editor-actions {
-  display: flex;
-  gap: 16px;
   flex-wrap: wrap;
-  margin-top: 20px;
+  gap: 6px;
 }
 
-@media (max-width: 480px) {
-  .editor-actions { flex-direction: column; }
-  .editor-actions .px-btn { width: 100%; justify-content: center; }
+.details__joined {
+  width: 100%;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: #f4f0e8;
+  color: #1e293b;
+  font-weight: 600;
+}
+
+.team {
+  list-style: none;
+}
+
+.team__member {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 0;
+  border-bottom: 1px solid #e8e2d6;
+}
+
+.team__member:last-child {
+  border-bottom: none;
+}
+
+.team__name {
+  color: #1e293b;
+  overflow-wrap: anywhere;
+}
+
+.team__role {
+  color: #475569;
 }

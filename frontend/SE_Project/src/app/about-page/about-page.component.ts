@@ -1,15 +1,10 @@
 import { Component } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { RouterLink } from '@angular/router';
-import { HeaderComponent } from '../header/header.component';
-import { pageAnimation } from '../animations';
+import { MatIconModule } from '@angular/material/icon';
 
 @Component({
   selector: 'app-about-page',
-  standalone: true,
-  imports: [CommonModule, RouterLink, HeaderComponent],
+  imports: [MatIconModule],
   templateUrl: './about-page.component.html',
-  styleUrls: ['./about-page.component.css'],
-  animations: [pageAnimation],
+  styleUrl: './about-page.component.css',
 })
 export class AboutPageComponent {}

@@ -1,74 +1,48 @@
-import { Component, OnInit, input, output, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import {
-  FormControl,
-  FormGroup,
-  ReactiveFormsModule,
-  Validators,
-} from '@angular/forms';
-import { Router } from '@angular/router';
+import { Component, inject, signal } from '@angular/core';
+import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { MatIconModule } from '@angular/material/icon';
+
+import { AuthDialogService } from '../auth/auth-dialog.service';
+import { apiErrorMessage } from '../core/api-error';
 import { AuthService } from '../services/auth.service';
-import { HttpErrorResponse } from '@angular/common/http';
-import { pageAnimation } from '../animations';
 
 @Component({
   selector: 'app-login',
-  standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
+  imports: [ReactiveFormsModule, MatIconModule],
   templateUrl: './login.component.html',
-  styleUrls: ['./login.component.css'],
-  animations: [pageAnimation],
 })
-export class LoginComponent implements OnInit {
-  isModal = input(false);
-  close         = output<void>();
-  switchToRegister = output<void>();
+export class LoginComponent {
+  private authService = inject(AuthService);
+  private authDialog = inject(AuthDialogService);
 
-  hide    = signal(true);
+  hidePassword = signal(true);
   loading = signal(false);
+  // errors wait for the first submit, so leaving a field or closing the pop-up shows none
+  submitted = signal(false);
   errorMessage = signal<string | null>(null);
 
-  form = new FormGroup({
-    email:    new FormControl('', [Validators.required, Validators.email]),
-    password: new FormControl('', [Validators.required]),
+  form = inject(NonNullableFormBuilder).group({
+    email: [this.authDialog.email(), [Validators.required, Validators.email]],
+    password: ['', Validators.required],
   });
 
-  constructor(private router: Router, private authService: AuthService) {}
-
-  ngOnInit() {}
-
   submit() {
-    if (this.form.invalid) {
-      this.form.markAllAsTouched();
-      this.errorMessage.set('Please enter a valid email and password.');
-      return;
-    }
-    this.loading.set(true);
     this.errorMessage.set(null);
-    const { email, password } = this.form.value;
-    this.authService.login(email!, password!).subscribe({
-      next: (res) => {
-        localStorage.setItem('token', res.token);
-        localStorage.setItem('userId', String(res.user_id));
-        localStorage.setItem('userEmail', email!);
+    this.submitted.set(true);
+    if (this.form.invalid) return;
+
+    const { email, password } = this.form.getRawValue();
+    this.loading.set(true);
+    this.authService.login(email, password).subscribe({
+      next: () => this.authDialog.finishLogin(),
+      error: (error) => {
         this.loading.set(false);
-        if (this.isModal()) { this.close.emit(); }
-        this.router.navigate(['/projects']);
-      },
-      error: (err: HttpErrorResponse) => {
-        this.loading.set(false);
-        this.errorMessage.set(
-          err.status === 401 ? 'Invalid email or password.' : 'Login failed. Please try again.'
-        );
+        this.errorMessage.set(apiErrorMessage(error, "Couldn't log you in."));
       },
     });
   }
 
-  onSignup() {
-    if (this.isModal()) { this.switchToRegister.emit(); } else { this.router.navigate(['/registration']); }
-  }
-
-  onBack() {
-    if (this.isModal()) { this.close.emit(); } else { this.router.navigate(['/']); }
+  goToSignup() {
+    this.authDialog.switchTo('signup');
   }
 }

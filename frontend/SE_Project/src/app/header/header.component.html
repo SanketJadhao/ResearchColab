@@ -1,87 +1,64 @@
-<header class="px-header">
-  <div class="px-header__inner container">
+<header class="header">
+  <div class="header__inner">
+    <a routerLink="/" class="header__logo">
+      <img src="assets/icons/The Grid Icon.svg" alt="" class="header__logo-img" />
+      <span class="header__title">The Grid</span>
+    </a>
 
-    <!-- Logo -->
-    <div class="px-header__logo" (click)="goHome()">
-      <svg class="px-header__icon" viewBox="0 0 9 9" shape-rendering="crispEdges" xmlns="http://www.w3.org/2000/svg">
-        <rect x="0"   y="0"   width="2.2" height="2.2" fill="currentColor"/>
-        <rect x="3.4" y="0"   width="2.2" height="2.2" fill="currentColor"/>
-        <rect x="6.8" y="0"   width="2.2" height="2.2" fill="currentColor"/>
-        <rect x="0"   y="3.4" width="2.2" height="2.2" fill="currentColor"/>
-        <rect x="3.4" y="3.4" width="2.2" height="2.2" fill="currentColor"/>
-        <rect x="6.8" y="3.4" width="2.2" height="2.2" fill="currentColor"/>
-        <rect x="0"   y="6.8" width="2.2" height="2.2" fill="currentColor"/>
-        <rect x="3.4" y="6.8" width="2.2" height="2.2" fill="currentColor"/>
-        <rect x="6.8" y="6.8" width="2.2" height="2.2" fill="currentColor"/>
-      </svg>
-      <span class="px-header__brand">THE GRID</span>
-    </div>
-
-    <!-- Desktop Nav -->
-    <nav class="px-header__nav">
-      <a class="px-nav-link" (click)="goToAbout()">ABOUT</a>
-      <a class="px-nav-link" (click)="goToProjects()">PROJECTS</a>
-      <a class="px-nav-link" (click)="goToInvitations()">INVITES</a>
+    <nav class="header__nav" aria-label="Main">
+      <ul class="header__menu">
+        <li>
+          <a routerLink="/explore" routerLinkActive="active" class="header__link">
+            Explore
+          </a>
+        </li>
+        <li>
+          <a routerLink="/projects" routerLinkActive="active" class="header__link">
+            Projects
+          </a>
+        </li>
+        <li>
+          <button type="button" class="header__link" (click)="openInvitations()">
+            Invitations
+            @if (pending()) {
+              <span class="header__badge">
+                {{ pending() }}<span class="cdk-visually-hidden"> waiting</span>
+              </span>
+            }
+          </button>
+        </li>
+        <li>
+          <a routerLink="/about" routerLinkActive="active" class="header__link">
+            About
+          </a>
+        </li>
+      </ul>
     </nav>
 
-    <!-- Auth buttons -->
-    <div class="px-header__auth" *ngIf="!isLoggedIn()">
-      <button class="px-btn px-btn--ghost" (click)="openLogin()">LOG IN</button>
-      <button class="px-btn" (click)="openRegister()">SIGN UP</button>
-    </div>
-
-    <!-- Profile dropdown -->
-    <div class="px-header__user" *ngIf="isLoggedIn()">
-      <button class="px-user-btn" (click)="toggleDropdown()">
-        <span class="px-user-btn__text">▶ {{ getDisplayName() }}</span>
-        <span class="px-user-btn__arrow">{{ dropdownOpen() ? '▲' : '▼' }}</span>
+    @if (isLoggedIn()) {
+      <button
+        type="button"
+        class="header__profile"
+        [matMenuTriggerFor]="profileMenu"
+        aria-label="Your account"
+      >
+        <img src="assets/icons/user-icon.png" alt="" />
       </button>
-      <div class="px-dropdown" *ngIf="dropdownOpen()">
-        <a class="px-dropdown__item" (click)="goToProfile()">▸ EDIT PROFILE</a>
-        <a class="px-dropdown__item px-dropdown__item--danger" (click)="logout()">▸ LOGOUT</a>
+      <mat-menu #profileMenu="matMenu" xPosition="before">
+        <a mat-menu-item routerLink="/edit-profile">Edit profile</a>
+        <button type="button" mat-menu-item (click)="logOut()">Log out</button>
+      </mat-menu>
+    } @else {
+      <div class="header__auth">
+        <button type="button" class="header__btn" (click)="logIn()">Log in</button>
+        <button
+          type="button"
+          class="header__btn header__btn--primary"
+          (click)="signUp()"
+        >
+          Sign up
+        </button>
       </div>
-    </div>
-
-    <!-- Mobile burger -->
-    <button class="px-burger" (click)="mobileMenuOpen.set(!mobileMenuOpen())" aria-label="Toggle menu">
-      {{ mobileMenuOpen() ? '✕' : '≡' }}
-    </button>
-  </div>
-
-  <!-- Mobile menu -->
-  <div class="px-mobile-menu" *ngIf="mobileMenuOpen()">
-    <a class="px-mobile-link" (click)="goToAbout()">▸ ABOUT</a>
-    <a class="px-mobile-link" (click)="goToProjects()">▸ PROJECTS</a>
-    <a class="px-mobile-link" (click)="goToInvitations()">▸ INVITES</a>
-    <div class="px-mobile-divider"></div>
-    <ng-container *ngIf="!isLoggedIn()">
-      <a class="px-mobile-link" (click)="openLogin()">▸ LOG IN</a>
-      <a class="px-mobile-link px-mobile-link--accent" (click)="openRegister()">▸ SIGN UP</a>
-    </ng-container>
-    <ng-container *ngIf="isLoggedIn()">
-      <a class="px-mobile-link" (click)="goToProfile()">▸ PROFILE</a>
-      <a class="px-mobile-link px-mobile-link--danger" (click)="logout()">▸ LOGOUT</a>
-    </ng-container>
+    }
   </div>
 </header>
-
-<!-- ── Auth Modals (rendered over current page) ── -->
-<app-login
-  *ngIf="showLoginModal()"
-  [isModal]="true"
-  (close)="closeAuth()"
-  (switchToRegister)="openRegister()">
-</app-login>
-
-<app-registration
-  *ngIf="showRegisterModal()"
-  [isModal]="true"
-  (close)="closeAuth()"
-  (switchToLogin)="openLogin()">
-</app-registration>
-
-<!-- ── Invitations Modal ── -->
-<app-invitations-modal
-  *ngIf="showInvitationsModal()"
-  (close)="hideInvitationsModal()">
-</app-invitations-modal>
