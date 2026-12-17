@@ -90,6 +90,7 @@
   color: #1e293b;
   font-size: 15px;
   font-weight: bold;
+  white-space: nowrap;
   cursor: pointer;
 }
 
@@ -116,7 +117,7 @@
 }
 
 /* Not enough room for one row: the menu moves below the logo and buttons */
-@media (max-width: 800px) {
+@media (max-width: 860px) {
   .header {
     padding: 14px 5% 10px;
   }
