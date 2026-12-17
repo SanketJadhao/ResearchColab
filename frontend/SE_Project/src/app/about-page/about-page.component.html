@@ -1,92 +1,118 @@
-<div class="container">
-
-    <div class="intro">
-        <!-- Hero Section -->
-        <section class="hero">
-            <h1>About The Grid</h1>
-            <p>
-                A research collaboration platform designed to connect graduate students,
-                postdocs, and faculty across universities.
-            </p>
-        </section>
-    
-        <!-- Mission Section -->
-        <section class="mission">
-            <div class="text">
-                <h2>Our Goal</h2>
-                <p>
-                    The Grid aims to break down institutional boundaries and make it easier
-                    for researchers to collaborate, share ideas, and create impactful work
-                    together. We believe in interdisciplinary discovery through open academic networks.
-                </p>
-            </div>
-            <div class="image">
-                <img src="assets/images/people.png" alt="" />
-            </div>
-        </section>
+<!-- INTRO -->
+<section class="intro">
+  <div class="container intro__container">
+    <div>
+      <h1 class="intro__title">Good research needs the right people.</h1>
+      <p class="intro__description">
+        The Grid helps graduate students, postdocs and faculty find each other across
+        universities. Post a project with the skills you need, or find one that could use yours.
+      </p>
+      <div class="intro__actions">
+        <a routerLink="/explore" class="btn">Explore projects</a>
+        <button type="button" class="btn btn--secondary" (click)="scrollTo(how)">
+          How it works
+        </button>
+      </div>
     </div>
-  
-    <!-- Features Section -->
-    <section class="features">
-        <h2>Features</h2>
-        <div class="feature-grid">
-                <div class="feature-card">
-                    <mat-icon fontIcon="people" class="icon"/>
-                    <h3>Project Collaboration</h3>
-                    <p>Create, manage, and join collaborative research projects with ease.</p>
-                </div>
-                <div class="feature-card">
-                    <mat-icon fontIcon="search" class="icon"/>
-                    <h3>Search & Discovery</h3>
-                    <p>Find collaborators and projects based on expertise and interests.</p>
-                </div>
-                <div class="feature-card">
-                    <mat-icon fontIcon="language" class="icon"/>
-                    <h3>Cross-Institution Networking</h3>
-                    <p>Build connections beyond your university and discipline.</p>
-                </div>
-        </div>
-    </section>
-  
-    <!-- Team Members -->
-    <section class="team">
-        <h2>Our Team</h2>
-        <div class="team-grid">
-            <div class="team-member">
-                <div class="avatar">
-                    <mat-icon fontIcon="person" class="icon"/>
-                </div>
-                <h4>Gianfranco Cortes-Arroyo</h4>
-                <p>Backend Developer</p>
-            </div>
-            <div class="team-member">
-                <div class="avatar">
-                    <mat-icon fontIcon="person" class="icon"/>
-                </div>
-                <h4>Sri Vaishnavi Borusu</h4>
-                <p>Backend Developer</p>
-            </div>
-            <div class="team-member">
-                <div class="avatar">
-                    <mat-icon fontIcon="person" class="icon"/>
-                </div>
-                <h4>Sanket Jadhao</h4>
-                <p>Frontend Developer</p>
-            </div>
-            <div class="team-member">
-                <div class="avatar">
-                    <mat-icon fontIcon="person" class="icon"/>
-                </div>
-                <h4>Bo-Hao Wang</h4>
-                <p>Frontend Developer</p>
-            </div>
-        </div>
-    </section>
-  
-    <!-- Call to Action -->
-    <section class="cta">
-        <p>Want to get involved?</p>
-        <a href="https://github.com/swecrocs/Crocs_SE_Project/issues" target="_blank" rel="noopener" class="cta__link">Contact Us</a>
-    </section>
+
+    <!-- What a project and a join request look like in the app -->
+    <div class="example" role="img" aria-label="Example: a project looking for Python and statistics skills, and a researcher asking to join it">
+      <div class="example__project" aria-hidden="true">
+        <span class="status" data-status="in-progress">In progress</span>
+        <p class="example__title">Mapping heat in growing cities</p>
+        <p class="example__text">
+          Combining satellite images and street sensors to find where cooling is needed most.
+        </p>
+        <span class="example__tags">
+          <span class="tag">Python</span>
+          <span class="tag">Statistics</span>
+          <span class="tag">GIS</span>
+        </span>
+      </div>
+      <div class="example__request" aria-hidden="true">
+        <p class="example__name">A researcher wants to join</p>
+        <p class="example__text">“I work with sensor data and could help with the analysis.”</p>
+        <span class="example__answers">
+          <span class="example__accept">Accept</span>
+          <span>Decline</span>
+        </span>
+      </div>
+    </div>
   </div>
-  
+</section>
+
+<!-- HOW IT WORKS -->
+<section class="how" #how>
+  <div class="container">
+    <h2 class="title">Two ways to start</h2>
+    <div class="how__paths">
+      @for (path of paths; track path.title) {
+        <article class="path">
+          <h3 class="path__title">{{ path.title }}</h3>
+          <ol class="path__steps">
+            @for (step of path.steps; track step.title) {
+              <li class="path__step">
+                <h4>{{ step.title }}</h4>
+                <p>{{ step.text }}</p>
+              </li>
+            }
+          </ol>
+        </article>
+      }
+    </div>
+  </div>
+</section>
+
+<!-- WHAT PEOPLE CAN COUNT ON -->
+<section class="control">
+  <div class="container control__container">
+    <div>
+      <h2 class="title">You decide who sees what</h2>
+      <p class="control__description">
+        Early ideas aren't always ready for an audience, so every project can stay within its team.
+      </p>
+    </div>
+    <ul class="control__list">
+      @for (fact of facts; track fact.title) {
+        <li class="control__fact">
+          <mat-icon [fontIcon]="fact.icon" aria-hidden="true" />
+          <div>
+            <h3>{{ fact.title }}</h3>
+            <p>{{ fact.text }}</p>
+          </div>
+        </li>
+      }
+    </ul>
+  </div>
+</section>
+
+<!-- TEAM -->
+<section class="team">
+  <div class="container">
+    <h2 class="title">Who built it</h2>
+    <ul class="team__grid">
+      @for (member of team; track member.name) {
+        <li class="member">
+          <span class="member__initials" aria-hidden="true">{{ member.initials }}</span>
+          <div>
+            <h3 class="member__name">{{ member.name }}</h3>
+            <p class="member__role">{{ member.role }}</p>
+          </div>
+        </li>
+      }
+    </ul>
+    <div class="feedback">
+      <div>
+        <h3 class="feedback__title">Found a bug, or have an idea?</h3>
+        <p>Tell us on GitHub, where you can also read the code.</p>
+      </div>
+      <a
+        href="https://github.com/swecrocs/Crocs_SE_Project/issues"
+        target="_blank"
+        rel="noopener"
+        class="btn"
+        >Open an issue</a
+      >
+    </div>
+  </div>
+</section>
